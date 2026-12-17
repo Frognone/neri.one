@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>neri.one</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Andrea Neri">
+<meta name="theme-color" content="#0a0a0b">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230a0a0b'/%3E%3Ccircle cx='32' cy='32' r='20' fill='none' stroke='%232a2a2d' stroke-width='3'/%3E%3Cpath d='M32 12 A20 20 0 1 1 12 32' fill='none' stroke='%23f2efe8' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: #0a0a0b;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .sr {
+    position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+  }
+  svg {
+    width: min(70vmin, 560px);
+    height: min(70vmin, 560px);
+    min-width: 220px;
+    min-height: 220px;
+    display: block;
+    overflow: visible;
+    opacity: 0;
+    transition: opacity 1.2s ease-out;
+  }
+  svg.on { opacity: 1; }
+  #track { stroke: #202024; }
+  #arc { transition: stroke 2s linear; }
+  #tip { transition: fill 2s linear; }
+  #halo { transition: fill 2s linear; animation: breathe 7s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+  @keyframes breathe {
+    0%, 100% { opacity: .10; transform: scale(1); }
+    50% { opacity: .22; transform: scale(1.35); }
+  }
+  a { cursor: pointer; outline: none; }
+  #dot { fill: #77777c; transition: r .35s ease, fill .35s ease; }
+  a:hover #dot, a:focus-visible #dot { r: 6; fill: #f2efe8; }
+  #focus { fill: none; stroke: transparent; stroke-width: 1; transition: stroke .2s ease; }
+  a:focus-visible #focus { stroke: #77777c; }
+  @media (max-width: 600px), (max-height: 600px) {
+    #dot { r: 5.5; }
+    a:hover #dot, a:focus-visible #dot { r: 8; }
+    #tip { r: 4.5; }
+    #arc { stroke-width: 2; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    svg { transition: none; }
+    #halo { animation: none; opacity: .14; }
+    #dot { transition: none; }
+  }
+</style>
+</head>
+<body>
+<h1 class="sr">neri.one — Andrea Neri</h1>
+<svg id="ring" viewBox="0 0 400 400" role="img" aria-labelledby="ring-title">
+  <title id="ring-title">Un anello che si chiude nell'arco della giornata</title>
+  <circle id="track" cx="200" cy="200" r="180" fill="none" stroke-width="1"/>
+  <circle id="arc" cx="200" cy="200" r="180" fill="none" stroke="#f2efe8" stroke-width="1.5" stroke-linecap="round" transform="rotate(-90 200 200)" stroke-dasharray="1131" stroke-dashoffset="1131"/>
+  <circle id="halo" cx="200" cy="20" r="9" fill="#f2efe8"/>
+  <circle id="tip" cx="200" cy="20" r="3.5" fill="#f2efe8"/>
+  <a id="contact" href="#" aria-label="Scrivi ad Andrea Neri">
+    <circle cx="200" cy="200" r="34" fill="transparent"/>
+    <circle id="focus" cx="200" cy="200" r="16"/>
+    <circle id="dot" cx="200" cy="200" r="3.5"/>
+  </a>
+</svg>
+<script>
+(function () {
+  var R = 180, C = 2 * Math.PI * R;
+  var svg = document.getElementById('ring');
+  var arc = document.getElementById('arc');
+  var tip = document.getElementById('tip');
+  var halo = document.getElementById('halo');
+  var contact = document.getElementById('contact');
+
+  contact.setAttribute('href', 'mailto:' + ['ciao', 'neri.one'].join('@'));
+
+  var STOPS = [
+    [0,    [104, 126, 176]],
+    [5,    [104, 126, 176]],
+    [6.5,  [226, 150, 110]],
+    [8,    [236, 190, 140]],
+    [11,   [242, 239, 232]],
+    [16,   [242, 239, 232]],
+    [18.5, [236, 176, 120]],
+    [20,   [216, 116,  82]],
+    [22,   [104, 126, 176]],
+    [24,   [104, 126, 176]]
+  ];
+
+  function colour(h) {
+    for (var i = 1; i < STOPS.length; i++) {
+      if (h <= STOPS[i][0]) {
+        var a = STOPS[i - 1], b = STOPS[i];
+        var k = (h - a[0]) / ((b[0] - a[0]) || 1);
+        var c = [0, 1, 2].map(function (j) { return Math.round(a[1][j] + (b[1][j] - a[1][j]) * k); });
+        return 'rgb(' + c.join(',') + ')';
+      }
+    }
+    return 'rgb(104,126,176)';
+  }
+
+  function hourNow() {
+    var q = /[?&]h=([0-9.]+)/.exec(location.search);
+    if (q) return Math.min(24, Math.max(0, parseFloat(q[1])));
+    var d = new Date();
+    return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
+  }
+
+  function draw(h) {
+    var t = h / 24;
+    var ang = t * 2 * Math.PI - Math.PI / 2;
+    var x = 200 + R * Math.cos(ang), y = 200 + R * Math.sin(ang);
+    var c = colour(h);
+    arc.setAttribute('stroke-dasharray', C.toFixed(2));
+    arc.setAttribute('stroke-dashoffset', (C * (1 - t)).toFixed(2));
+    arc.setAttribute('stroke', c);
+    tip.setAttribute('cx', x.toFixed(2));
+    tip.setAttribute('cy', y.toFixed(2));
+    tip.setAttribute('fill', c);
+    halo.setAttribute('cx', x.toFixed(2));
+    halo.setAttribute('cy', y.toFixed(2));
+    halo.setAttribute('fill', c);
+  }
+
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var target = hourNow();
+
+  function live() { draw(hourNow()); }
+
+  if (reduce) {
+    draw(target);
+    svg.classList.add('on');
+    setInterval(live, 20000);
+  } else {
+    draw(0);
+    svg.classList.add('on');
+    var start = null, DUR = 1800;
+    requestAnimationFrame(function step(ts) {
+      if (start === null) start = ts;
+      var p = Math.min(1, (ts - start) / DUR);
+      var e = 1 - Math.pow(1 - p, 3);
+      draw(target * e);
+      if (p < 1) requestAnimationFrame(step);
+      else { live(); setInterval(live, 20000); }
+    });
+  }
+
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) live();
+  });
+})();
+</script>
+</body>
+</html>
